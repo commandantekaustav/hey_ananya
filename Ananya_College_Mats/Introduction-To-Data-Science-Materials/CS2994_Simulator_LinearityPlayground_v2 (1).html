@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>The Linearity Playground v2 — CS2994</title>
+<style>
+  :root { --navy:#002366; --amber:#F5A623; --text:#333; --muted:#64748B; --card:#EEF2FA; --gray:#F5F5F5; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family: Arial, Helvetica, sans-serif; background:#fff; color:var(--text); padding:16px 26px; }
+  h1 { color:var(--navy); font-size:24px; margin-bottom:2px; }
+  .sub { color:var(--muted); font-size:12.5px; margin-bottom:10px; }
+  .wrap { display:flex; gap:18px; align-items:flex-start; flex-wrap:wrap; }
+  canvas { background:#fff; border:1px solid #dde4f0; border-radius:6px; }
+  .controls { width:100%; display:flex; gap:20px; flex-wrap:wrap; align-items:center; margin:8px 0 10px; }
+  .ctl { display:flex; flex-direction:column; gap:3px; min-width:150px; }
+  .ctl label { font-size:12px; font-weight:bold; color:var(--navy); }
+  input[type=range] { accent-color:var(--navy); width:165px; }
+  button { background:var(--navy); color:#fff; border:none; border-radius:6px; padding:8px 14px; font-size:13px; font-weight:bold; cursor:pointer; }
+  button:hover { background:#003a9e; }
+  button.amber { background:var(--amber); color:var(--navy); }
+  button.ghost { background:#fff; color:var(--navy); border:2px solid var(--navy); }
+  button.ghost.on { background:var(--navy); color:#fff; }
+  .dsbtn { background:#fff; color:var(--navy); border:2px solid var(--navy); }
+  .dsbtn.on { background:var(--navy); color:#fff; }
+  .metrics { display:flex; gap:24px; margin-top:8px; align-items:center; flex-wrap:wrap; }
+  .metric { font-size:13px; font-weight:bold; }
+  .metric .bar { height:13px; border-radius:3px; margin-top:3px; }
+  .regime { font-size:18px; font-weight:bold; padding:5px 13px; border-radius:6px; color:#fff; display:inline-block; }
+  #story { margin-top:8px; font-size:14px; line-height:1.4; max-width:640px; }
+  .foot { margin-top:12px; color:var(--muted); font-size:12px; border-top:1px solid #e2e8f0; padding-top:8px; }
+
+  /* equation panel — the concept + formula strip */
+  .eqpanel { width:100%; background:var(--card); border-radius:8px; padding:12px 16px; margin-top:4px; }
+  .eqlabel { font-size:11.5px; font-weight:bold; color:var(--muted); letter-spacing:.4px; }
+  #modelEq { font-family:"Courier New",monospace; font-weight:bold; color:var(--navy); margin:4px 0 8px; line-height:1.5; word-wrap:break-word; }
+  .eqmeta { display:flex; gap:26px; flex-wrap:wrap; font-size:12.5px; align-items:center; }
+  .eqmeta b { color:var(--navy); }
+  #paramwarn { font-weight:bold; }
+  #truthEq { display:none; margin-top:10px; padding-top:8px; border-top:1px dashed #b9c6e2; }
+  #truthEq .tf { font-family:"Courier New",monospace; font-weight:bold; color:#8a5a00; font-size:15px; margin-top:3px; }
+  #truthEq .tnote { font-size:12px; color:var(--muted); margin-top:3px; }
+
+  /* raw-data table */
+  #datatable { width:330px; background:var(--card); border-radius:8px; padding:10px 12px; margin-bottom:10px; }
+  #datatable h3 { color:var(--navy); font-size:13px; margin-bottom:2px; }
+  #datatable .imp { font-family:"Courier New",monospace; font-size:11px; color:#8a5a00; margin-bottom:6px; }
+  #datatable table { width:100%; border-collapse:collapse; font-size:11.5px; }
+  #datatable th { background:var(--navy); color:#fff; padding:3px 6px; text-align:left; font-size:11px; }
+  #datatable td { padding:2.5px 6px; border-bottom:1px solid #dde4f0; }
+  #datatable tr.te td { color:#8a5a00; }
+  #datatable .more { font-size:11px; color:var(--muted); margin-top:4px; }
+</style>
+</head>
+<body>
+<h1>The Linearity Playground <span style="color:#F5A623">v2</span> — data · concept · equation, one page</h1>
+<div class="sub">CS2994 · Machine Learning Techniques · Unit I — what shape is the truth? · Dr. Shanmugakumar Murugesan · SNU Chennai</div>
+
+<div class="controls">
+  <button id="dsA" class="dsbtn on">World A · Engel's curve</button>
+  <button id="dsB" class="dsbtn">World B · Linear world</button>
+  <div class="ctl"><label>Model flexibility (degree): <span id="degv">1</span></label>
+    <input type="range" id="deg" min="1" max="12" step="1" value="1"></div>
+  <div class="ctl"><label>Noise in the world: <span id="noisev">1.5</span></label>
+    <input type="range" id="noise" min="0.4" max="3" step="0.1" value="1.5"></div>
+  <div class="ctl"><label>Sample size: <span id="nv">40</span></label>
+    <input type="range" id="n" min="30" max="120" step="10" value="40"></div>
+  <button id="resample" class="amber">New sample</button>
+  <button id="sweep">Sweep 1 → 12</button>
+  <button id="res" class="ghost">Residuals</button>
+  <button id="truth" class="ghost">True formula</button>
+  <button id="tbl" class="ghost on">Data table</button>
+</div>
+
+<!-- THE EQUATION PANEL: model formula + objective + parameter budget + hidden truth -->
+<div class="eqpanel">
+  <div class="eqlabel">THE MODEL'S GUESS — fitted by least squares on the solid dots only &nbsp;(X = income scaled to −1…+1)</div>
+  <div id="modelEq"></div>
+  <div class="eqmeta">
+    <div>Objective: <b>choose the b's to minimise Σ(y − ŷ)²</b> → SSE on training dots = <b id="sse"></b></div>
+    <div>Parameter budget: <b id="params"></b> numbers estimated from <b id="ntrain"></b> training dots &nbsp;<span id="paramwarn"></span></div>
+  </div>
+  <div id="truthEq">
+    <div class="eqlabel">THE WORLD'S SECRET RECIPE — what actually generated the dots (no real analyst ever sees this)</div>
+    <div class="tf" id="truthFormula"></div>
+    <div class="tnote" id="truthNote"></div>
+  </div>
+</div>
+
+<div class="wrap" style="margin-top:12px">
+  <div>
+    <canvas id="main" width="640" height="400"></canvas>
+    <div class="metrics">
+      <div class="metric" style="color:var(--navy)">TRAIN error (RMSE): <span id="trv"></span>
+        <div class="bar" id="trb" style="background:var(--navy)"></div></div>
+      <div class="metric" style="color:var(--amber)">TEST error (RMSE): <span id="tev"></span>
+        <div class="bar" id="teb" style="background:var(--amber)"></div></div>
+      <div id="regime" class="regime"></div>
+      <div class="metric" style="color:var(--muted);font-weight:normal;font-size:11.5px">bar scale: 0 – <span id="capv"></span> RMSE</div>
+    </div>
+    <div id="story"></div>
+  </div>
+  <div>
+    <div id="datatable"></div>
+    <canvas id="ucurve" width="330" height="400"></canvas>
+    <div style="font-size:12px;color:var(--muted);margin-top:6px;max-width:330px">
+      The U-curve: <b style="color:#002366">train error</b> falls forever;
+      <b style="color:#F5A623">test error</b> falls, then rises. The most important picture in applied ML.</div>
+  </div>
+</div>
+
+<div class="foot">
+  Solid dots = training data (the model sees these) · hollow dots = test data (hidden during learning) · dashed grey = the true shape.
+  &nbsp;Watch the <b>coefficients</b> when you press New sample: at degree 1 they barely move — at degree 12 they convulse and flip signs.
+  A stable equation is a fact about the world; an unstable one is gossip about the sample.
+</div>
+
+<script>
+"use strict";
+// ---------- math (DOM-free, testable) ----------
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+function gauss(rng){let u=0,v=0;while(u===0)u=rng();while(v===0)v=rng();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function solve(A,b){
+  const n=A.length, M=A.map((r,i)=>r.concat([b[i]]));
+  for(let c=0;c<n;c++){
+    let p=c; for(let r=c+1;r<n;r++) if(Math.abs(M[r][c])>Math.abs(M[p][c])) p=r;
+    [M[c],M[p]]=[M[p],M[c]];
+    if(Math.abs(M[c][c])<1e-12) continue;
+    for(let r=c+1;r<n;r++){const f=M[r][c]/M[c][c]; for(let k=c;k<=n;k++) M[r][k]-=f*M[c][k];}
+  }
+  const x=new Array(n).fill(0);
+  for(let r=n-1;r>=0;r--){ if(Math.abs(M[r][r])<1e-12){x[r]=0;continue;}
+    let s=M[r][n]; for(let k=r+1;k<n;k++) s-=M[r][k]*x[k]; x[r]=s/M[r][r]; }
+  return x;
+}
+function polyfit(xs,ys,d,lam){
+  lam=lam||1e-9; const m=d+1;
+  const A=Array.from({length:m},()=>new Array(m).fill(0)), b=new Array(m).fill(0);
+  for(let i=0;i<xs.length;i++){
+    const pw=new Array(2*m-1); pw[0]=1;
+    for(let k=1;k<2*m-1;k++) pw[k]=pw[k-1]*xs[i];
+    for(let r=0;r<m;r++){ b[r]+=pw[r]*ys[i]; for(let c=0;c<m;c++) A[r][c]+=pw[r+c]; }
+  }
+  for(let r=0;r<m;r++) A[r][r]+=lam;
+  return solve(A,b);
+}
+function polyval(co,x){let y=0;for(let k=co.length-1;k>=0;k--)y=y*x+co[k];return y;}
+function rmse(xs,ys,co){let s=0;for(let i=0;i<xs.length;i++){const e=ys[i]-polyval(co,xs[i]);s+=e*e;}return Math.sqrt(s/xs.length);}
+function sse(xs,ys,co){let s=0;for(let i=0;i<xs.length;i++){const e=ys[i]-polyval(co,xs[i]);s+=e*e;}return s;}
+
+// ---------- worlds ----------
+const WORLDS={
+  A:{name:"Engel's curve", xlab:"household income (₹ per month)", ylab:"share of spending on food (%)",
+     xmin:10000,xmax:200000, truth:x=>65-11.5*Math.log(x/8000), nsd:2.2,
+     formula:"food share  =  65  −  11.5 · ln( income ⁄ 8000 )  +  noise",
+     fnote:"Read it like an economist: 11.5 × ln 2 ≈ 8 — every DOUBLING of income knocks ~8 points off the food share. ₹10k→₹20k: −8. ₹1L→₹2L: −8. Proportional thinking — exactly what no straight line in income can say.",
+     blurb:"As income rises, the share spent on food falls — Engel's law (1857). The truth is a CURVE."},
+  B:{name:"Linear world", xlab:"household income (₹ ’000 per month)", ylab:"monthly UPI spend (₹ ’000)",
+     xmin:15,xmax:180, truth:x=>0.22*x+8, nsd:3.0,
+     formula:"UPI spend  =  8  +  0.22 · income  +  noise",
+     fnote:"Here the truth really IS a line: every extra ₹1,000 of income adds ₹220 of UPI spend, at every income level. On this world, flexibility buys nothing — watch degree 1 win.",
+     blurb:"Spending rises in near-fixed proportion to income here. The truth is (almost) a straight LINE."}
+};
+function makeData(world,n,noise,seed){
+  const rng=mulberry32(seed), W=WORLDS[world], xs=[],ys=[],isTest=[];
+  for(let i=0;i<n;i++){
+    const x=W.xmin+(W.xmax-W.xmin)*rng();
+    xs.push(x); ys.push(W.truth(x)+noise*W.nsd*gauss(rng)); isTest.push(rng()<0.3);
+  }
+  if(!isTest.includes(true)) isTest[0]=true;
+  if(!isTest.includes(false)) isTest[1]=false;
+  return {xs,ys,isTest,W};
+}
+function normx(x,W){return 2*(x-W.xmin)/(W.xmax-W.xmin)-1;}
+function eqString(co){ // pretty polynomial in X
+  const fmt=v=>{const a=Math.abs(v); return a>=100?a.toFixed(0):a>=10?a.toFixed(1):a.toFixed(2);};
+  let s="ŷ = "+(co[0]<0?"−":"")+fmt(co[0]);
+  for(let k=1;k<co.length;k++){
+    s+=(co[k]>=0?"  +  ":"  −  ")+fmt(co[k])+"·X"+(k>1?supNum(k):"");
+  }
+  return s;
+}
+function supNum(k){const m={2:"²",3:"³",4:"⁴",5:"⁵",6:"⁶",7:"⁷",8:"⁸",9:"⁹",10:"¹⁰",11:"¹¹",12:"¹²"};return m[k]||("^"+k);}
+
+// ---------- browser only ----------
+if (typeof document!=="undefined") {
+const $=id=>document.getElementById(id);
+let state={world:"A", deg:1, noise:1.5, n:40, seed:99, showRes:false, showTruth:false, showTbl:true};
+let data=null;
+
+function refit(){ data=makeData(state.world,state.n,state.noise,state.seed); render(); }
+function split(){
+  const tr={x:[],y:[]},te={x:[],y:[]};
+  data.xs.forEach((x,i)=>{ (data.isTest[i]?te:tr).x.push(normx(x,data.W)); (data.isTest[i]?te:tr).y.push(data.ys[i]); });
+  return {tr,te};
+}
+function render(){
+  const {tr,te}=split(), W=data.W;
+  const co=polyfit(tr.x,tr.y,state.deg);
+  const trE=rmse(tr.x,tr.y,co), teE=rmse(te.x,te.y,co);
+  const degs=[],trs=[],tes=[];
+  for(let d=1;d<=12;d++){const c=polyfit(tr.x,tr.y,d);degs.push(d);trs.push(rmse(tr.x,tr.y,c));tes.push(rmse(te.x,te.y,c));}
+  const sweet=degs[tes.indexOf(Math.min(...tes))];
+  drawMain(co,W,tr,te); drawU(degs,trs,tes,sweet);
+
+  const cap=Math.max(...tes.concat(trs))*1.05;
+  $("trv").textContent=trE.toFixed(2); $("tev").textContent=teE.toFixed(2);
+  $("trb").style.width=Math.max(4,(trE/cap)*260)+"px";
+  $("teb").style.width=Math.max(4,(teE/cap)*260)+"px";
+  $("capv").textContent=cap.toFixed(1);
+
+  // regime + story
+  let reg,color,story;
+  if(state.deg<sweet-1){reg="UNDERFITTING";color="#64748B";
+    story="Too stiff: the equation has too few terms to express the world's bend — wrong on training AND test data alike. In econometric language: the functional form is mis-specified.";}
+  else if(state.deg<=sweet+1){reg="SWEET SPOT";color="#1a7a3a";
+    story="Enough terms to express the shape, few enough to ignore the noise. Test error near its minimum — an honest analyst stops here. The world's shape chooses the machine.";}
+  else{reg="OVERFITTING";color="#b02a2a";
+    story="Now the equation has so many terms it is fitting the NOISE — impersonating ε, not the world. Train error falls (it always does); test error rises. Press New sample and watch the coefficients convulse.";}
+  $("regime").textContent=reg+"  (best degree here ≈ "+sweet+")"; $("regime").style.background=color;
+  $("story").innerHTML=story+"<br><span style='color:#64748B;font-size:12px'>"+W.blurb+"</span>";
+
+  // equation panel
+  const eqEl=$("modelEq");
+  eqEl.textContent=eqString(co);
+  eqEl.style.fontSize=Math.max(11, 17-state.deg)+"px";
+  $("sse").textContent=sse(tr.x,tr.y,co).toFixed(1);
+  $("params").textContent=(state.deg+1);
+  $("ntrain").textContent=tr.x.length;
+  const ratio=(state.deg+1)/tr.x.length, pw=$("paramwarn");
+  if(ratio>0.35){pw.textContent="→ nearly one number per dot: the equation can memorise almost anything"; pw.style.color="#b02a2a";}
+  else if(ratio>0.18){pw.textContent="→ budget getting generous — watch the test error"; pw.style.color="#8a5a00";}
+  else {pw.textContent="→ a disciplined budget"; pw.style.color="#1a7a3a";}
+  // truth
+  $("truthEq").style.display=state.showTruth?"block":"none";
+  $("truthFormula").textContent=W.formula;
+  $("truthNote").textContent=W.fnote;
+  // raw-data table
+  const dt=$("datatable");
+  if(state.showTbl){
+    dt.style.display="block";
+    const isA=(state.world==="A");
+    const xh=isA?"income (₹/mo)":"income (₹ ’000)", yh=isA?"food share (%)":"UPI spend (₹ ’000)";
+    const idx=data.xs.map((_,i)=>i).sort((a,b)=>data.xs[a]-data.xs[b]);
+    let rows="";
+    idx.slice(0,10).forEach((i,k)=>{
+      const xv=isA?Math.round(data.xs[i]).toLocaleString("en-IN"):data.xs[i].toFixed(0);
+      rows+="<tr"+(data.isTest[i]?" class='te'":"")+"><td>"+(k+1)+"</td><td>"+xv+"</td><td>"+data.ys[i].toFixed(1)+"</td><td>"+(data.isTest[i]?"TEST (hidden)":"train")+"</td></tr>";
+    });
+    dt.innerHTML="<h3>The raw material — two columns</h3>"
+      +"<div class='imp'>df = pd.read_csv('households.csv')</div>"
+      +"<table><tr><th>#</th><th>"+xh+"</th><th>"+yh+"</th><th>role</th></tr>"+rows+"</table>"
+      +"<div class='more'>… "+(data.xs.length-10)+" more rows. This table IS the machine's entire world — the dots on the left are these rows, nothing more.</div>";
+  } else dt.style.display="none";
+}
+function px(cv,x,y,W,pad){
+  const w=cv.width-pad.l-pad.r,h=cv.height-pad.t-pad.b;
+  const X=pad.l+w*(x-W.xmin)/(W.xmax-W.xmin);
+  const Y=cv.height-pad.b-h*(y-pad.ymin)/(pad.ymax-pad.ymin);
+  return [X,Y];
+}
+function drawMain(co,W,tr,te){
+  const cv=$("main"),g=cv.getContext("2d");g.clearRect(0,0,cv.width,cv.height);
+  const ys=data.ys.slice(); let ymin=Math.min(...ys),ymax=Math.max(...ys);
+  const m=(ymax-ymin)*0.12;ymin-=m;ymax+=m;
+  const pad={l:52,r:14,t:12,b:38,ymin,ymax};
+  g.strokeStyle="#cbd5e1";g.lineWidth=1;g.strokeRect(pad.l,pad.t,cv.width-pad.l-pad.r,cv.height-pad.t-pad.b);
+  g.fillStyle="#64748B";g.font="12px Arial";
+  g.fillText(W.xlab,cv.width/2-80,cv.height-6);
+  g.save();g.translate(12,cv.height/2+80);g.rotate(-Math.PI/2);g.fillText(W.ylab,0,0);g.restore();
+  // axis ticks + gridlines (drawn behind data)
+  const isA=(state.world==="A");
+  const fmtX=x=> isA ? (x>=100000 ? "₹"+(x/100000).toFixed(x%100000>=5000?1:0)+"L" : "₹"+Math.round(x/1000)+"k") : String(Math.round(x));
+  g.font="10.5px Arial";
+  for(let i=0;i<=4;i++){
+    const xv=W.xmin+(W.xmax-W.xmin)*i/4;
+    const [Xt]=px(cv,xv,pad.ymin,W,pad);
+    g.strokeStyle="#e9edf5";g.beginPath();g.moveTo(Xt,pad.t);g.lineTo(Xt,cv.height-pad.b);g.stroke();
+    g.fillStyle="#64748B";g.fillText(fmtX(xv), Xt-16, cv.height-pad.b+14);
+  }
+  for(let i=0;i<=4;i++){
+    const yv=pad.ymin+(pad.ymax-pad.ymin)*i/4;
+    const Yt=cv.height-pad.b-(cv.height-pad.t-pad.b)*(yv-pad.ymin)/(pad.ymax-pad.ymin);
+    g.strokeStyle="#e9edf5";g.beginPath();g.moveTo(pad.l,Yt);g.lineTo(cv.width-pad.r,Yt);g.stroke();
+    g.fillStyle="#64748B";g.fillText(yv.toFixed(0), pad.l-24, Yt+4);
+  }
+  g.setLineDash([6,5]);g.strokeStyle="#9aa7bd";g.lineWidth=1.6;g.beginPath();
+  for(let i=0;i<=200;i++){const x=W.xmin+(W.xmax-W.xmin)*i/200,[X,Y]=px(cv,x,W.truth(x),W,pad);i?g.lineTo(X,Y):g.moveTo(X,Y);}
+  g.stroke();g.setLineDash([]);
+  if(state.showRes){g.strokeStyle="rgba(245,166,35,.65)";g.lineWidth=1.4;
+    data.xs.forEach((x,i)=>{if(data.isTest[i])return;const yh=polyval(co,normx(x,W));
+      const[a,b1]=px(cv,x,data.ys[i],W,pad),[c,d]=px(cv,x,yh,W,pad);g.beginPath();g.moveTo(a,b1);g.lineTo(c,d);g.stroke();});}
+  g.strokeStyle="#002366";g.lineWidth=2.6;g.beginPath();let started=false;
+  for(let i=0;i<=300;i++){const x=W.xmin+(W.xmax-W.xmin)*i/300;const y=polyval(co,normx(x,W));
+    if(y<pad.ymin-30||y>pad.ymax+30){started=false;continue;}
+    const[X,Y]=px(cv,x,y,W,pad); started?g.lineTo(X,Y):g.moveTo(X,Y);started=true;}
+  g.stroke();
+  data.xs.forEach((x,i)=>{const[X,Y]=px(cv,x,data.ys[i],W,pad);
+    g.beginPath();g.arc(X,Y,4.4,0,7);
+    if(data.isTest[i]){g.strokeStyle="#F5A623";g.lineWidth=2.2;g.fillStyle="#fff";g.fill();g.stroke();}
+    else{g.fillStyle="#002366";g.fill();}});
+}
+function drawU(degs,trs,tes,sweet){
+  const cv=$("ucurve"),g=cv.getContext("2d");g.clearRect(0,0,cv.width,cv.height);
+  const pad={l:40,r:12,t:26,b:36};
+  const ymax=Math.max(...tes.concat(trs))*1.08, w=cv.width-pad.l-pad.r, h=cv.height-pad.t-pad.b;
+  const X=d=>pad.l+w*(d-1)/11, Y=e=>pad.t+h*(1-e/ymax);
+  g.fillStyle="#002366";g.font="bold 13px Arial";g.fillText("Error (RMSE) vs flexibility",pad.l,16);
+  g.strokeStyle="#cbd5e1";g.strokeRect(pad.l,pad.t,w,h);
+  g.fillStyle="#64748B";g.font="11px Arial";g.fillText("degree →",cv.width/2-22,cv.height-8);
+  // y-axis RMSE ticks
+  g.font="10px Arial";
+  for(const f of [0,0.25,0.5,0.75,1]){
+    const e=ymax*f, yy=pad.t+h*(1-f);
+    g.strokeStyle="#e9edf5";g.beginPath();g.moveTo(pad.l,yy);g.lineTo(pad.l+w,yy);g.stroke();
+    g.fillStyle="#64748B";g.fillText(e.toFixed(1), 8, yy+3);
+  }
+  g.fillStyle="rgba(26,122,58,.10)";g.fillRect(X(sweet)-w/22,pad.t,w/11,h);
+  const line=(arr,color)=>{g.strokeStyle=color;g.lineWidth=2.4;g.beginPath();
+    arr.forEach((e,i)=>{const x=X(degs[i]),y=Y(Math.min(e,ymax));i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();};
+  line(trs,"#002366");line(tes,"#F5A623");
+  g.strokeStyle="#b02a2a";g.lineWidth=1.6;g.setLineDash([4,4]);
+  g.beginPath();g.moveTo(X(state.deg),pad.t);g.lineTo(X(state.deg),pad.t+h);g.stroke();g.setLineDash([]);
+  g.fillStyle="#b02a2a";g.font="bold 11px Arial";g.fillText("you are here",Math.min(X(state.deg)+4,cv.width-78),pad.t+14);
+  degs.forEach(d=>{if(d%2==1){g.fillStyle="#64748B";g.font="10px Arial";g.fillText(d,X(d)-3,cv.height-22);}});
+}
+$("deg").oninput=e=>{state.deg=+e.target.value;$("degv").textContent=state.deg;render();};
+$("noise").oninput=e=>{state.noise=+e.target.value;$("noisev").textContent=state.noise.toFixed(1);refit();};
+$("n").oninput=e=>{state.n=+e.target.value;$("nv").textContent=state.n;refit();};
+$("resample").onclick=()=>{state.seed=(state.seed*9301+49297)%233280+1;refit();};
+$("dsA").onclick=()=>{state.world="A";$("dsA").classList.add("on");$("dsB").classList.remove("on");refit();};
+$("dsB").onclick=()=>{state.world="B";$("dsB").classList.add("on");$("dsA").classList.remove("on");refit();};
+$("res").onclick=()=>{state.showRes=!state.showRes;$("res").classList.toggle("on");render();};
+$("truth").onclick=()=>{state.showTruth=!state.showTruth;$("truth").classList.toggle("on");render();};
+$("tbl").onclick=()=>{state.showTbl=!state.showTbl;$("tbl").classList.toggle("on");render();};
+$("sweep").onclick=()=>{let d=1;const t=setInterval(()=>{state.deg=d;$("deg").value=d;$("degv").textContent=d;render();d++;if(d>12)clearInterval(t);},650);};
+refit();
+}
+if (typeof module!=="undefined") module.exports={polyfit,polyval,rmse,sse,solve,makeData,normx,eqString,WORLDS,mulberry32};
+</script>
+</body>
+</html>

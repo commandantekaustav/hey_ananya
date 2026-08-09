@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CS2013 · The Data-Science Pipeline — Live Demo</title>
+<style>
+  :root{
+    --ink:#16243B; --ink2:#22375A; --gold:#E0A32E; --goldd:#B9821A;
+    --teal:#2F6F76; --ice:#CFE0F5; --mist:#EEF3F8; --card:#F4F7FB;
+    --muted:#6B7A90; --line:#D8E0EA; --white:#fff; --red:#B5443A; --green:#2E7D58;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:#F7F9FC;}
+  .wrap{max-width:1060px;margin:0 auto;padding:22px 26px 60px;}
+  header h1{font-size:26px;margin:0 0 3px;}
+  header .kick{color:var(--goldd);font-weight:bold;letter-spacing:2px;font-size:12px;}
+  header .sub{color:var(--muted);font-size:14px;margin-top:2px;}
+  /* stepper */
+  .stepper{display:flex;gap:8px;margin:22px 0 18px;flex-wrap:wrap;}
+  .step{flex:1;min-width:150px;background:var(--card);border:1px solid var(--line);border-radius:10px;
+        padding:11px 12px;cursor:pointer;transition:all .2s;position:relative;}
+  .step .n{display:inline-flex;width:26px;height:26px;border-radius:50%;background:#D9E2EE;color:var(--muted);
+           font-weight:bold;align-items:center;justify-content:center;font-size:14px;margin-right:8px;}
+  .step .t{font-weight:bold;font-size:13.5px;}
+  .step .d{font-size:11.5px;color:var(--muted);margin-top:4px;}
+  .step.active{background:var(--ink);border-color:var(--ink);color:var(--white);}
+  .step.active .n{background:var(--gold);color:var(--ink);}
+  .step.active .d{color:var(--ice);}
+  .step.done .n{background:var(--green);color:#fff;}
+  /* stage */
+  .stage{display:none;background:var(--white);border:1px solid var(--line);border-radius:14px;
+         padding:22px 24px;min-height:360px;box-shadow:0 6px 18px rgba(20,40,70,.06);}
+  .stage.show{display:block;animation:fade .35s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+  .stage h2{margin:0 0 4px;font-size:21px;}
+  .stage .lead{color:var(--muted);font-size:14.5px;margin:0 0 16px;}
+  .cols{display:flex;gap:20px;flex-wrap:wrap;}
+  .col{flex:1;min-width:280px;}
+  .lbl{font-weight:bold;color:var(--goldd);font-size:12px;letter-spacing:1px;margin-bottom:8px;}
+  /* scanned sheet */
+  .sheet{background:#FBFAF6;border:1px solid #E4DFCF;border-radius:8px;padding:16px 18px;
+         font-family:"Courier New",monospace;font-size:13px;line-height:1.7;color:#40382A;position:relative;overflow:hidden;
+         box-shadow:inset 0 0 0 1px #fff, 0 2px 6px rgba(0,0,0,.06);filter:grayscale(.15) contrast(1.02);}
+  .sheet .hd{font-weight:bold;letter-spacing:.5px;border-bottom:1px dashed #C9C1A8;padding-bottom:6px;margin-bottom:8px;}
+  .sheet.scan::after{content:"";position:absolute;left:0;right:0;height:34px;top:-40px;
+         background:linear-gradient(180deg,rgba(224,163,46,0)0%,rgba(224,163,46,.35)50%,rgba(224,163,46,0)100%);
+         animation:scan 1.5s ease-in-out 1 forwards;}
+  @keyframes scan{from{top:-40px;}to{top:100%;}}
+  .terminal{background:var(--ink);color:#CFE7CF;border-radius:8px;padding:14px 16px;font-family:"Courier New",monospace;
+            font-size:12.5px;line-height:1.6;min-height:150px;white-space:pre-wrap;}
+  .terminal .cursor{color:var(--gold);}
+  /* tables */
+  table{border-collapse:collapse;width:100%;font-size:12.5px;}
+  th{background:var(--ink);color:#fff;font-weight:bold;padding:7px 6px;text-align:center;}
+  td{border:1px solid var(--line);padding:6px 6px;text-align:center;background:#fff;}
+  tr:nth-child(even) td{background:var(--mist);}
+  th.hot{color:var(--gold);} td.hot1{color:var(--green);font-weight:bold;} td.hot0{color:#9FB0C4;}
+  .muted{color:var(--muted);font-size:12px;margin-top:8px;}
+  /* buttons */
+  .btn{background:var(--ink);color:#fff;border:none;border-radius:8px;padding:9px 16px;font-weight:bold;font-size:13.5px;
+       cursor:pointer;transition:.15s;font-family:inherit;}
+  .btn:hover{background:var(--ink2);}
+  .btn.gold{background:var(--gold);color:var(--ink);} .btn.gold:hover{background:var(--goldd);color:#fff;}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line);}
+  .btn.ghost.on{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .btn:disabled{opacity:.4;cursor:default;}
+  .nav{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:10px;}
+  .nav .mid{color:var(--muted);font-size:13px;}
+  /* encode */
+  .enc-note{border-radius:8px;padding:11px 14px;font-size:13.5px;margin-top:10px;}
+  .enc-note.bad{background:#FBEBEA;color:var(--red);border:1px solid #EEC9C5;}
+  .enc-note.good{background:#EAF4EE;color:var(--green);border:1px solid #C7E3D2;}
+  .toggle{display:flex;gap:8px;margin-bottom:12px;}
+  /* charts */
+  .chartbox{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;}
+  .chartbox h3{margin:0 0 2px;font-size:14px;} .chartbox p{margin:0 0 6px;font-size:11.5px;color:var(--muted);}
+  svg{display:block;width:100%;height:auto;}
+  .pill{display:inline-block;background:var(--mist);border:1px solid var(--line);border-radius:20px;
+        padding:4px 12px;font-size:12px;color:var(--teal);font-weight:bold;margin:2px 4px 2px 0;}
+  .foot{text-align:center;color:var(--muted);font-size:12.5px;margin-top:22px;}
+  .foot b{color:var(--teal);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kick">CS2013 · INTRODUCTION TO DATA SCIENCE</div>
+    <h1>The Data-Science Pipeline — from a rate sheet to insight</h1>
+    <div class="sub">Live demo · one cocoon-market dataset, walked through every step</div>
+  </header>
+
+  <div class="stepper" id="stepper"></div>
+
+  <!-- STAGE 0: RAW -->
+  <section class="stage" data-stage="0">
+    <h2>1 · Get the data — the raw material</h2>
+    <p class="lead">The market publishes a daily rate sheet. To a computer it is just a <b>picture</b> — pixels, not numbers.</p>
+    <div class="cols">
+      <div class="col">
+        <div class="lbl">WHAT ARRIVES (a scanned PDF)</div>
+        <div class="sheet">
+          <div class="hd">GOVT. COCOON MARKET &nbsp;·&nbsp; RAMANAGARA</div>
+          Date : 12 / 06 / 2024<br>
+          Lots : 842 &nbsp;&nbsp; Arrivals(kg) : 48,200<br>
+          Min : 410 &nbsp; Max : 512 &nbsp; Avg : 452<br>
+          Variety : CB &nbsp;&nbsp; (Rs / kg)
+        </div>
+        <div class="muted">One market = one page. Some are photos, some are faint scans.</div>
+      </div>
+      <div class="col">
+        <div class="lbl">THE PROBLEM</div>
+        <p style="font-size:14.5px;line-height:1.6;">A human reads this in a second. A computer sees a grid of coloured dots — it cannot add “452” to anything yet.</p>
+        <p style="font-size:14.5px;line-height:1.6;">Every step that follows exists to turn this picture into something we can <b>compute</b> on.</p>
+        <div><span class="pill">date</span><span class="pill">market</span><span class="pill">quantity</span><span class="pill">min</span><span class="pill">max</span><span class="pill">avg</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STAGE 1: OCR -->
+  <section class="stage" data-stage="1">
+    <h2>2 · OCR — turn pixels into text</h2>
+    <p class="lead">Optical Character Recognition scans the image and reads out the characters as plain text.</p>
+    <div class="cols">
+      <div class="col">
+        <div class="lbl">THE IMAGE</div>
+        <div class="sheet" id="ocrSheet">
+          <div class="hd">GOVT. COCOON MARKET &nbsp;·&nbsp; RAMANAGARA</div>
+          Date : 12 / 06 / 2024<br>
+          Lots : 842 &nbsp;&nbsp; Arrivals(kg) : 48,200<br>
+          Min : 410 &nbsp; Max : 512 &nbsp; Avg : 452<br>
+          Variety : CB &nbsp;&nbsp; (Rs / kg)
+        </div>
+        <button class="btn gold" id="ocrBtn" style="margin-top:12px;">▶ Run OCR</button>
+      </div>
+      <div class="col">
+        <div class="lbl">EXTRACTED TEXT</div>
+        <div class="terminal" id="ocrOut"><span class="cursor">▍</span> waiting… press “Run OCR”.</div>
+        <div class="muted" id="ocrMsg"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STAGE 2: STRUCTURE -->
+  <section class="stage" data-stage="2">
+    <h2>3 · Structure — split text into fields, fix the types</h2>
+    <p class="lead">Text still isn’t maths: “452” as text can’t be averaged. We break each line into fields and store numbers as numbers, dates as dates.</p>
+    <div class="lbl">ONE TIDY ROW PER MARKET PER DAY</div>
+    <table id="rawTable"></table>
+    <div class="muted">Different pages → different markets → different rates for the same day. That difference is supply &amp; demand — we’ll see it in Step 5.</div>
+  </section>
+
+  <!-- STAGE 3: ENCODE -->
+  <section class="stage" data-stage="3">
+    <h2>4 · Encode — how do you turn “which market” into a number?</h2>
+    <p class="lead">Numbers you can compute on need care. The market name is the tricky one.</p>
+    <div class="toggle">
+      <button class="btn ghost" id="wrongBtn">Number them 1,2,3,4</button>
+      <button class="btn ghost on" id="rightBtn">One-hot encode</button>
+    </div>
+    <table id="encTable"></table>
+    <div id="encNote"></div>
+  </section>
+
+  <!-- STAGE 4: EXPLORE -->
+  <section class="stage" data-stage="4">
+    <h2>5 · Explore — now the six little columns talk</h2>
+    <p class="lead">Stack five years of these rows (2021–2026) and simple plots reveal the market’s behaviour.</p>
+    <div class="cols">
+      <div class="col"><div class="chartbox"><h3>Cocoon arrivals by month</h3><p>Illustrative · does the harvest have a rhythm?</p><div id="lineChart"></div></div></div>
+      <div class="col"><div class="chartbox"><h3>Average price vs arrivals</h3><p>Illustrative · when more arrives, does price fall?</p><div id="scatterChart"></div></div></div>
+    </div>
+    <p style="font-size:14.5px;margin-top:14px;"><b>What we see:</b> a repeating yearly shape (seasonality) and a downward cloud (more supply → lower price). We never taught the computer economics — it fell out of the data.</p>
+  </section>
+
+  <div class="nav">
+    <button class="btn ghost" id="backBtn">◀ Back</button>
+    <div class="mid" id="progress"></div>
+    <button class="btn" id="nextBtn">Next ▶</button>
+  </div>
+
+  <div class="foot">One dataset, five steps. <b>Point the same pipeline at onion, mango, or cocoons — only the data changes.</b></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var STEPS=[
+    {t:"Raw",   d:"A scanned rate sheet"},
+    {t:"OCR",   d:"Pixels → text"},
+    {t:"Structure", d:"Text → tidy table"},
+    {t:"Encode", d:"Categories → numbers"},
+    {t:"Explore", d:"Numbers → insight"}
+  ];
+  var markets=["Ramanagara","Siddlaghatta","Kollegal","Kolar"];
+  var rows=[
+    ["12-06-24",0,48200,410,512,452],
+    ["12-06-24",1,31540,398,505,441],
+    ["12-06-24",2,12110,372,470,418],
+    ["13-06-24",0,51880,402,498,446],
+    ["13-06-24",3, 9880,360,455,405]
+  ];
+  var months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  var arrivals=[40,36,52,58,46,33,28,42,56,60,48,38];
+  var scatter=[[28,475],[32,452],[35,455],[38,430],[40,438],[42,420],[45,422],[48,400],[50,408],[53,386],[56,388],[60,360],[63,366],[66,344]];
+  var stage=0, encMode="hot";
+
+  // ---- stepper ----
+  var stepper=document.getElementById("stepper");
+  STEPS.forEach(function(s,i){
+    var el=document.createElement("div");
+    el.className="step"; el.dataset.i=i;
+    el.innerHTML='<span class="n">'+(i+1)+'</span><span class="t">'+s.t+'</span><div class="d">'+s.d+'</div>';
+    el.addEventListener("click",function(){go(i);});
+    stepper.appendChild(el);
+  });
+
+  function go(i){
+    stage=Math.max(0,Math.min(STEPS.length-1,i));
+    document.querySelectorAll(".stage").forEach(function(st){
+      st.classList.toggle("show", Number(st.dataset.stage)===stage);
+    });
+    document.querySelectorAll(".step").forEach(function(st,idx){
+      st.classList.toggle("active", idx===stage);
+      st.classList.toggle("done", idx<stage);
+    });
+    document.getElementById("backBtn").disabled=(stage===0);
+    document.getElementById("nextBtn").disabled=(stage===STEPS.length-1);
+    document.getElementById("progress").textContent="Step "+(stage+1)+" of "+STEPS.length;
+  }
+  document.getElementById("nextBtn").addEventListener("click",function(){go(stage+1);});
+  document.getElementById("backBtn").addEventListener("click",function(){go(stage-1);});
+  document.addEventListener("keydown",function(e){
+    if(e.key==="ArrowRight")go(stage+1); if(e.key==="ArrowLeft")go(stage-1);
+  });
+
+  // ---- OCR ----
+  var ocrText='> reading image ...\n> RAMANAGARA  12-06-2024\n> lots=842  arrivals_kg=48200\n> min=410  max=512  avg=452\n> variety=CB  unit=Rs/kg\n> done. 6 fields extracted.';
+  document.getElementById("ocrBtn").addEventListener("click",function(){
+    var sheet=document.getElementById("ocrSheet");
+    sheet.classList.remove("scan"); void sheet.offsetWidth; sheet.classList.add("scan");
+    var out=document.getElementById("ocrOut"); out.textContent="";
+    document.getElementById("ocrMsg").textContent="";
+    var i=0;
+    var timer=setInterval(function(){
+      out.textContent=ocrText.slice(0,i)+"▍";
+      i++;
+      if(i>ocrText.length){ clearInterval(timer); out.textContent=ocrText;
+        document.getElementById("ocrMsg").textContent="Text — but “452” is still just characters, not a number yet.";
+      }
+    },14);
+  });
+
+  // ---- structure table ----
+  function buildRawTable(){
+    var h=["Date","Market","Qty (kg)","Min","Max","Avg"];
+    var html="<tr>"+h.map(function(x){return "<th>"+x+"</th>";}).join("")+"</tr>";
+    rows.forEach(function(r){
+      html+="<tr><td>"+r[0]+"</td><td>"+markets[r[1]]+"</td><td>"+r[2].toLocaleString()+"</td><td>"+r[3]+"</td><td>"+r[4]+"</td><td>"+r[5]+"</td></tr>";
+    });
+    document.getElementById("rawTable").innerHTML=html;
+  }
+
+  // ---- encode table ----
+  function buildEncTable(){
+    var t=document.getElementById("encTable"), note=document.getElementById("encNote");
+    var html="";
+    if(encMode==="num"){
+      html+="<tr><th>Date</th><th>Market&nbsp;(1–4)</th><th>Qty</th><th>Min</th><th>Max</th><th>Avg</th></tr>";
+      rows.forEach(function(r){
+        html+="<tr><td>"+r[0]+"</td><td style='color:#B5443A;font-weight:bold'>"+(r[1]+1)+"</td><td>"+r[2].toLocaleString()+"</td><td>"+r[3]+"</td><td>"+r[4]+"</td><td>"+r[5]+"</td></tr>";
+      });
+      note.className="enc-note bad";
+      note.innerHTML="✗ &nbsp;The computer now thinks Kolar (4) is “four times” Ramanagara (1) — an order and a size that don’t exist. This quietly poisons every calculation.";
+    } else {
+      html+="<tr><th>Date</th>"+markets.map(function(m){return "<th class='hot'>"+m.slice(0,5)+"</th>";}).join("")+"<th>Qty</th><th>Min</th><th>Max</th><th>Avg</th></tr>";
+      rows.forEach(function(r){
+        var oneHot="";
+        for(var k=0;k<4;k++){ var v=(k===r[1])?1:0; oneHot+="<td class='"+(v?'hot1':'hot0')+"'>"+v+"</td>"; }
+        html+="<tr><td>"+r[0]+"</td>"+oneHot+"<td>"+r[2].toLocaleString()+"</td><td>"+r[3]+"</td><td>"+r[4]+"</td><td>"+r[5]+"</td></tr>";
+      });
+      note.className="enc-note good";
+      note.innerHTML="✓ &nbsp;One column per market; a single 1 marks the valid one. <b>“0 0 0 1” = the fourth market is the valid one for this row.</b> No fake order, no fake size — just “is it this market: yes / no.”";
+    }
+    t.innerHTML=html;
+  }
+  document.getElementById("wrongBtn").addEventListener("click",function(){
+    encMode="num"; this.classList.add("on"); document.getElementById("rightBtn").classList.remove("on"); buildEncTable();
+  });
+  document.getElementById("rightBtn").addEventListener("click",function(){
+    encMode="hot"; this.classList.add("on"); document.getElementById("wrongBtn").classList.remove("on"); buildEncTable();
+  });
+
+  // ---- charts (hand-drawn SVG, no dependencies) ----
+  function lineChart(vals,labels){
+    var W=460,H=250,pl=42,pr=14,pt=16,pb=32, mx=Math.max.apply(null,vals);
+    var iw=W-pl-pr, ih=H-pt-pb;
+    var X=function(i){return pl+iw*(i/(vals.length-1));};
+    var Y=function(v){return pt+ih*(1-v/mx);};
+    var g="";
+    for(var k=0;k<=4;k++){ var gy=pt+ih*(k/4); g+='<line x1="'+pl+'" y1="'+gy+'" x2="'+(W-pr)+'" y2="'+gy+'" stroke="#D8E0EA" stroke-width="1"/>'; }
+    var poly=vals.map(function(v,i){return X(i).toFixed(1)+","+Y(v).toFixed(1);}).join(" ");
+    var dots=vals.map(function(v,i){return '<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="3.2" fill="#E0A32E"/>';}).join("");
+    var xl=labels.map(function(l,i){return '<text x="'+X(i).toFixed(1)+'" y="'+(H-12)+'" font-size="9" fill="#6B7A90" text-anchor="middle">'+l+'</text>';}).join("");
+    return '<svg viewBox="0 0 '+W+' '+H+'">'+g+
+      '<polyline points="'+poly+'" fill="none" stroke="#E0A32E" stroke-width="2.5"/>'+dots+xl+
+      '<text x="6" y="'+(pt+4)+'" font-size="9" fill="#6B7A90">'+mx+'</text>'+
+      '<text x="6" y="'+(pt+ih)+'" font-size="9" fill="#6B7A90">0</text></svg>';
+  }
+  function scatterChart(pts){
+    var W=460,H=250,pl=46,pr=14,pt=16,pb=34;
+    var xs=pts.map(function(p){return p[0];}), ys=pts.map(function(p){return p[1];});
+    var xmin=Math.min.apply(null,xs), xmax=Math.max.apply(null,xs);
+    var ymin=Math.min.apply(null,ys)-10, ymax=Math.max.apply(null,ys)+10;
+    var iw=W-pl-pr, ih=H-pt-pb;
+    var X=function(v){return pl+iw*((v-xmin)/(xmax-xmin));};
+    var Y=function(v){return pt+ih*(1-(v-ymin)/(ymax-ymin));};
+    var g="";
+    for(var k=0;k<=4;k++){ var gy=pt+ih*(k/4); g+='<line x1="'+pl+'" y1="'+gy+'" x2="'+(W-pr)+'" y2="'+gy+'" stroke="#D8E0EA" stroke-width="1"/>'; }
+    // least-squares trend
+    var n=pts.length, sx=0,sy=0,sxy=0,sxx=0;
+    pts.forEach(function(p){sx+=p[0];sy+=p[1];sxy+=p[0]*p[1];sxx+=p[0]*p[0];});
+    var b=(n*sxy-sx*sy)/(n*sxx-sx*sx), a=(sy-b*sx)/n;
+    var tx1=xmin, tx2=xmax, ty1=a+b*xmin, ty2=a+b*xmax;
+    var trend='<line x1="'+X(tx1).toFixed(1)+'" y1="'+Y(ty1).toFixed(1)+'" x2="'+X(tx2).toFixed(1)+'" y2="'+Y(ty2).toFixed(1)+'" stroke="#2F6F76" stroke-width="2" stroke-dasharray="5 4"/>';
+    var dots=pts.map(function(p){return '<circle cx="'+X(p[0]).toFixed(1)+'" cy="'+Y(p[1]).toFixed(1)+'" r="4" fill="#16243B" opacity="0.78"/>';}).join("");
+    return '<svg viewBox="0 0 '+W+' '+H+'">'+g+trend+dots+
+      '<text x="'+(pl)+'" y="'+(H-10)+'" font-size="9" fill="#6B7A90">low arrivals</text>'+
+      '<text x="'+(W-pr)+'" y="'+(H-10)+'" font-size="9" fill="#6B7A90" text-anchor="end">high arrivals</text>'+
+      '<text x="8" y="'+(pt+6)+'" font-size="9" fill="#6B7A90">high ₹</text>'+
+      '<text x="8" y="'+(pt+ih)+'" font-size="9" fill="#6B7A90">low ₹</text></svg>';
+  }
+
+  buildRawTable(); buildEncTable();
+  document.getElementById("lineChart").innerHTML=lineChart(arrivals,months);
+  document.getElementById("scatterChart").innerHTML=scatterChart(scatter);
+  go(0);
+})();
+</script>
+</body>
+</html>
