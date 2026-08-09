@@ -20,45 +20,26 @@ document.getElementById('daily-quote').innerText = randomQuote;
 // ==========================================
 // ADD NEW MODULES HERE (Super easy to scale!)
 // ==========================================
+// script.js - Update the modulesData array
 const modulesData = [
     {
-        title: "Ananya tames the `Python`! 🐍",
-        link: "https://colab.research.google.com/drive/1U-t8e8950SFz0hSyIJ7dcNHYN4QIIOFi?usp=sharing",
-        description: "The fundamentals. Variables, loops, and logic. Let's get comfortable talking to the computer.",
+        title: "College Materials: Processing & Viz",
+        link: "Ananya_College_Mats/data_processing.html",
+        description: "Core college materials for Data Processing, Wrangling, and Visualisation.",
+        tags: [
+            { text: "📁 Folder", className: "scribble" },
+            { text: "📄 PDFs", className: "pdf" }
+        ]
+    },
+    {
+        title: "Scribbles & Daily Notes",
+        link: "scribbles_for_ananya/index.html",
+        description: "Day-wise and topic-wise rough notes, code snippets, and conceptual breakdowns.",
         tags: [
             { text: "📓 .ipynb", className: "ipynb" },
             { text: "📝 Scribbles", className: "scribble" }
         ]
-    },
-    // {
-    //     title: "2. Pandas: Excel on Steroids 🐼",
-    //     link: "https://github.com/commandantekaustav/hey_ananya/tree/main/02_Pandas",
-    //     description: "Learn how to clean, merge, and analyze massive economic datasets without your computer crashing.",
-    //     tags: [
-    //         { text: "🐍 .py", className: "py" },
-    //         { text: "📓 .ipynb", className: "ipynb" },
-    //         { text: "📄 Notes.pdf", className: "pdf" }
-    //     ]
-    // },
-    // {
-    //     title: "3. Visualizing Markets 📉",
-    //     link: "https://github.com/commandantekaustav/hey_ananya/tree/main/03_Viz",
-    //     description: "Creating beautiful charts. Supply, demand, inflation, and market trends using Matplotlib & Seaborn.",
-    //     tags: [
-    //         { text: "📓 .ipynb", className: "ipynb" },
-    //         { text: "📄 CheatSheet.pdf", className: "pdf" }
-    //     ]
-    // },
-    // {
-    //     title: "4. Econometrics in Code 🧮",
-    //     link: "https://github.com/commandantekaustav/hey_ananya/tree/main/04_Econometrics",
-    //     description: "Running regressions and statistical models. Proving economic theories with real-world data.",
-    //     tags: [
-    //         { text: "🐍 .py", className: "py" },
-    //         { text: "📝 Scribbles", className: "scribble" }
-    //     ]
-    // }
-    // TO ADD MORE MODULES, JUST COPY A BLOCK ABOVE, PASTE IT HERE, AND CHANGE THE DETAILS!
+    }
 ];
 
 // Automatically render the modules on the page
