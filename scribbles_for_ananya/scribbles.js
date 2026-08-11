@@ -27,14 +27,14 @@ const scribblesData = {
             desc: "Getting started."
         },
     ],
-    // "Topic-Wise Deep Dives": [
-    //     {
-    //         title: "OLS Regression Breakdown",
-    //         file: "ols_scribble.pdf",
-    //         type: "pdf",
-    //         desc: "Mathematical proof and Python implementation of Ordinary Least Squares."
-    //     }
-    // ]
+    "Problems-Assignments-Explanations blah-blah-blah": [
+        {
+            title: "Python-01 Annotated",
+            file: "Python_01_ananya.pdf",
+            type: "pdf",
+            desc: "Scary brain-teasers from college :/"
+        }
+    ]
 };
 
 document.addEventListener("DOMContentLoaded", () => {
