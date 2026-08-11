@@ -230,3 +230,8 @@ footer {
     50% { transform: translateY(-10px); }
     100% { transform: translateY(0px); }
 }
+
+/* style.css - Append to bottom */
+.tag.xls { background: #dff9fb; color: #22a6b3; }
+.tag.pptx { background: #fbe2e3; color: #ff7979; }
+.tag.html { background: #fef4e8; color: #f0932b; }

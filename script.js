@@ -23,12 +23,12 @@ document.getElementById('daily-quote').innerText = randomQuote;
 // script.js - Update the modulesData array
 const modulesData = [
     {
-        title: "College Materials: Processing & Viz",
-        link: "Ananya_College_Mats/data_processing.html",
-        description: "Core college materials for Data Processing, Wrangling, and Visualisation.",
+    title: "College Materials - Curated",
+    link: "Ananya_College_Mats/index.html",
+    description: "Core university modules spanning data preprocessing, R programming, and foundational data science principles.",
         tags: [
-            { text: "📁 Folder", className: "scribble" },
-            { text: "📄 PDFs", className: "pdf" }
+        { text: "📁 3 Modules", className: "scribble" },
+        { text: "📄 21 Resources", className: "pdf" }
         ]
     },
     {
