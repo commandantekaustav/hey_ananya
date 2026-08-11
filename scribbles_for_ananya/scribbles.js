@@ -3,26 +3,38 @@
 const scribblesData = {
     "Day-Wise Notes": [
         {
-            title: "Day 1: Setting up the Environment",
-            file: "day1_setup.ipynb",
-            type: "ipynb",
-            desc: "Getting Anaconda, Jupyter, and our first 'Hello World' working smoothly."
+            title: "Day 0",
+            file: "Day0.one",
+            type: "one-note",
+            desc: "Getting started."
         },
         {
-            title: "Day 2: Variables & Data Types",
-            file: "day2_basics.py",
-            type: "py",
-            desc: "Understanding integers, strings, floats, and boolean logic in Python."
-        }
-    ],
-    "Topic-Wise Deep Dives": [
+            title: "Day 1",
+            file: "Day1.one",
+            type: "one-note",
+            desc: "Getting started."
+        },
         {
-            title: "OLS Regression Breakdown",
-            file: "ols_scribble.pdf",
-            type: "pdf",
-            desc: "Mathematical proof and Python implementation of Ordinary Least Squares."
-        }
-    ]
+            title: "Day 2",
+            file: "Open Notebook.onetoc2",
+            type: "one-note",
+            desc: "Getting started."
+        },
+        {
+            title: "Day 3",
+            file: "Python.one",
+            type: "one-note",
+            desc: "Getting started."
+        },
+    ],
+    // "Topic-Wise Deep Dives": [
+    //     {
+    //         title: "OLS Regression Breakdown",
+    //         file: "ols_scribble.pdf",
+    //         type: "pdf",
+    //         desc: "Mathematical proof and Python implementation of Ordinary Least Squares."
+    //     }
+    // ]
 };
 
 document.addEventListener("DOMContentLoaded", () => {
